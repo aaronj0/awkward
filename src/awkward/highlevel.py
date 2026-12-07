@@ -420,7 +420,7 @@ class Array(NDArrayOperatorsMixin, Iterable, Sized):
     def _update_class(self, restore=None):
         previous_class = self.__class__
         new_class = get_array_class(self._layout, self._behavior)
-        # invalidate the cached cppyy type, generator, and lookup: they hold raw
+        # invalidate the cached cppjit type, generator, and lookup: they hold raw
         # pointers into the old buffers, which are stale after the layout changes
         if previous_class._plain_setattr:
             state = self.__dict__
@@ -1828,17 +1828,18 @@ class Array(NDArrayOperatorsMixin, Iterable, Sized):
     @non_inspectable_property
     def cpp_type(self):
         """
-        The C++ type of this Array when it is used in cppyy.::
+        The C++ type of this Array when it is used in cppjit.::
 
             cpp_type (None or str): Generated on demand when the Array needs to be passed
-                to a C++ (possibly templated) function defined by a `cppyy` compiler.
+                to a C++ (possibly templated) function defined with `cppjit.cppdef`.
 
-        See [cppyy documentation](https://cppyy.readthedocs.io/en/latest/index.html)
+        [cppjit](https://github.com/compiler-research/cppjit) keeps the cppyy API. See the
+        [cppyy documentation](https://cppyy.readthedocs.io/en/latest/index.html)
         on types and signatures.
         """
-        ak.cppyy.register_and_check()  # noqa: F823
+        ak.cppjit.register_and_check()  # noqa: F823
 
-        import cppyy
+        import cppjit
 
         import awkward._connect.cling  # noqa: F401
 
@@ -1847,24 +1848,24 @@ class Array(NDArrayOperatorsMixin, Iterable, Sized):
                 self._layout.form, flatlist_as_rvec=False
             )
             self._lookup = ak._lookup.Lookup(self._layout)
-            self._generator.generate(cppyy.cppdef)
+            self._generator.generate(cppjit.cppdef)
             self._cpp_type = f"awkward::{self._generator.class_type()}"
 
         return self._cpp_type
 
     def __cast_cpp__(self):
         """
-        The `__cast_cpp__` is called by cppyy to determine a C++ type of an `ak.Array`.
-        It returns the C++ dataset type that is already registered with cppyy with the
+        The `__cast_cpp__` is called by cppjit to determine a C++ type of an `ak.Array`.
+        It returns the C++ dataset type that is already registered with cppjit with the
         parameters needed to construct the C++ type of this Array when it is
-        used in cppyy.
+        used in cppjit.
         """
-        import cppyy
+        import cppjit
 
         if self._cpp_type is None:
             self._cpp_type = self.cpp_type
 
-        return getattr(cppyy.gbl, self._cpp_type)(
+        return getattr(cppjit.gbl, self._cpp_type)(
             0, len(self), 0, self._lookup.arrayptrs, 0
         )
 
