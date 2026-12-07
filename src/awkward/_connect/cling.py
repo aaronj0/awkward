@@ -4,6 +4,7 @@
 import ctypes
 import json
 import re
+import sys
 
 from awkward_cpp import libawkward
 
@@ -15,10 +16,20 @@ np = NumpyMetadata.instance()
 numpy = Numpy.instance()
 
 
+# ROOT and cppjit can share a process, so each interpreter keeps its own declarations
 cache = {}
+cppjit_cache = {}
+
+
+def _cache_for(compiler):
+    cppjit = sys.modules.get("cppjit")
+    if cppjit is not None and compiler is cppjit.cppdef:
+        return cppjit_cache
+    return cache
 
 
 def generate_headers(compiler, use_cached=True):
+    cache = _cache_for(compiler)
     key = "headers"
     if use_cached:
         out = cache.get(key)
@@ -46,6 +57,7 @@ extern "C" int printf(const char*, ...);
 
 
 def generate_ArrayView(compiler, use_cached=True):
+    cache = _cache_for(compiler)
     key = "ArrayView"
     if use_cached:
         out = cache.get(key)
@@ -169,6 +181,7 @@ namespace awkward {
 
 
 def generate_RecordView(compiler, use_cached=True):
+    cache = _cache_for(compiler)
     key = "RecordView"
     if use_cached:
         out = cache.get(key)
@@ -211,6 +224,7 @@ namespace awkward {
 
 
 def generate_ArrayBuilder(compiler, use_cached=True):
+    cache = _cache_for(compiler)
     key = "ArrayBuilder"
     if use_cached:
         out = cache.get(key)
@@ -611,6 +625,7 @@ class NumpyArrayGenerator(Generator, ak._lookup.NumpyLookup):
         }[self.primitive]
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
 
         key = (self, self.flatlist_as_rvec)
@@ -692,6 +707,7 @@ class RegularArrayGenerator(Generator, ak._lookup.RegularLookup):
             return self.contenttype.class_type()
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         if not self.is_string and not (self.flatlist_as_rvec and self.is_flatlist):
             self.contenttype.generate(compiler, use_cached)
@@ -846,6 +862,7 @@ class ListArrayGenerator(Generator, ak._lookup.ListLookup):
             return self.content.class_type()
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         if not self.is_string and not (self.flatlist_as_rvec and self.is_flatlist):
             self.content.generate(compiler, use_cached)
@@ -974,6 +991,7 @@ class IndexedArrayGenerator(Generator, ak._lookup.IndexedLookup):
         return self.contenttype.value_type()
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         self.contenttype.generate(compiler, use_cached)
 
@@ -1050,6 +1068,7 @@ class IndexedOptionArrayGenerator(Generator, ak._lookup.IndexedOptionLookup):
         return f"std::optional<{self.contenttype.value_type()}>"
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         self.contenttype.generate(compiler, use_cached)
 
@@ -1128,6 +1147,7 @@ class ByteMaskedArrayGenerator(Generator, ak._lookup.ByteMaskedLookup):
         return f"std::optional<{self.contenttype.value_type()}>"
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         self.contenttype.generate(compiler, use_cached)
 
@@ -1214,6 +1234,7 @@ class BitMaskedArrayGenerator(Generator, ak._lookup.BitMaskedLookup):
         return f"std::optional<{self.contenttype.value_type()}>"
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         self.contenttype.generate(compiler, use_cached)
 
@@ -1284,6 +1305,7 @@ class UnmaskedArrayGenerator(Generator, ak._lookup.UnmaskedLookup):
         return f"std::optional<{self.contenttype.value_type()}>"
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         self.contenttype.generate(compiler, use_cached)
 
@@ -1349,6 +1371,7 @@ class RecordGenerator(Generator, ak._lookup.RecordLookup):
         return f"Record{insert}_{self.class_type_suffix((self, self.flatlist_as_rvec))}"
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_RecordView(compiler, use_cached=use_cached)
         for content in self.contents:
             content.generate(compiler, use_cached)
@@ -1466,6 +1489,7 @@ class RecordArrayGenerator(Generator, ak._lookup.RecordLookup):
         return out
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         self.record.generate(compiler, use_cached)
 
@@ -1544,6 +1568,7 @@ class UnionArrayGenerator(Generator, ak._lookup.UnionLookup):
         return f"std::variant<{','.join(x.value_type() for x in self.contenttypes)}>"
 
     def generate(self, compiler, use_cached=True):
+        cache = _cache_for(compiler)
         generate_ArrayView(compiler, use_cached=use_cached)
         for content in self.contenttypes:
             content.generate(compiler, use_cached)
