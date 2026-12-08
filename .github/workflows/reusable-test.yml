@@ -311,11 +311,9 @@ jobs:
           report_type: test_results
           files: junit.xml
 
-  Linux-cppyy:
-    name: Linux cppyy
+  Linux-cppjit:
+    name: Linux cppjit
     if: github.event_name != 'schedule' || github.repository_owner == 'scikit-hep'
-    # TODO: remove this part of the workflow
-    # cppyy is not yet released. Let's load some pre-built wheels via docker (as a binary store)
     runs-on: ubuntu-22.04
 
     env:
@@ -327,13 +325,13 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      - name: Python 3.11
+      - name: Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
       - name: Generate build files
-        run: pipx run --python python3.11 nox -s prepare -- --headers --signatures --tests
+        run: pipx run --python python3.12 nox -s prepare -- --headers --signatures --tests
 
       - name: Cache awkward-cpp wheel
         id: cache-awkward-cpp-wheel
@@ -348,23 +346,16 @@ jobs:
           python -m pip install build
           python -m build -w ./awkward-cpp
 
-      - name: Extract pre-built manylinux cppyy wheels
-        uses: shrink/actions-docker-extract@f1ef61065b78731fe3310b4e84e511f6a927a77e # v4.0.0
-        with:
-          image: "docker.io/agoose77/cppyy-wheels:cp311"
-          path: "/wheels/."
-          destination: "/tmp/wheelhouse"
-
       - name: Install awkward, awkward-cpp, and dependencies
         run: >-
           python -m pip install -v --only-binary "numpy,pandas,pyarrow,numexpr"
-          ./ ./awkward-cpp/dist/*.whl /tmp/wheelhouse/* pytest-github-actions-annotate-failures
+          ./ ./awkward-cpp/dist/*.whl cppjit pytest-github-actions-annotate-failures
 
       - name: Print versions
         run: python -m pip list
 
       - name: Test
-        run: python -m pytest -vv -rs tests -k cppyy
+        run: python -m pytest -vv -rs tests -k cppjit
 
 
   run-s390x-tests:

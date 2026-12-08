@@ -1,13 +1,12 @@
 # BSD 3-Clause License; see https://github.com/scikit-hep/awkward/blob/main/LICENSE
 
 
-import packaging.version
 import pytest
 
 import awkward as ak
 import awkward._connect.cling
 
-cppyy = pytest.importorskip("cppyy")
+cppjit = pytest.importorskip("cppjit")
 
 
 def test_array_as_generated_dataset():
@@ -39,16 +38,12 @@ def test_array_as_generated_dataset():
     }}
     """
 
-    generator.generate(cppyy.cppdef)
-    cppyy.cppdef(source_code)
-    out = cppyy.gbl.go_fast(len(array), lookup.arrayptrs)
+    generator.generate(cppjit.cppdef)
+    cppjit.cppdef(source_code)
+    out = cppjit.gbl.go_fast(len(array), lookup.arrayptrs)
     assert out == ak.sum(array["y"])
 
 
-@pytest.mark.skipif(
-    packaging.version.Version(cppyy.__version__) < packaging.version.Version("3.0.1"),
-    reason="Awkward Array can only work with cppyy 3.0.1 or later.",
-)
 def test_array_as_type():
     array = ak.Array(
         [
@@ -74,16 +69,12 @@ def test_array_as_type():
     }}
     """
 
-    cppyy.cppdef(source_code_cpp)
+    cppjit.cppdef(source_code_cpp)
 
-    out = cppyy.gbl.go_fast_cpp(array)
+    out = cppjit.gbl.go_fast_cpp(array)
     assert out == ak.sum(array["y"])
 
 
-@pytest.mark.skipif(
-    packaging.version.Version(cppyy.__version__) < packaging.version.Version("3.0.1"),
-    reason="Awkward Array can only work with cppyy 3.0.1 or later.",
-)
 def test_array_as_templated_type():
     array = ak.Array(
         [
@@ -110,7 +101,7 @@ def test_array_as_templated_type():
     }
     """
 
-    cppyy.cppdef(source_code_cpp)
+    cppjit.cppdef(source_code_cpp)
 
-    out = cppyy.gbl.go_fast_cpp_2[array.cpp_type](array)
+    out = cppjit.gbl.go_fast_cpp_2[array.cpp_type](array)
     assert out == ak.sum(array["y"])

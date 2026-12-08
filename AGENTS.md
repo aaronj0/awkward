@@ -62,7 +62,7 @@ There is also a custom flake8 plugin (`dev/flake8_awkward.py`) and `nox -s pylin
 - `_meta/` — shared base logic between contents and forms.
 - `_backends/` and `_nplikes/` — abstraction over array libraries: NumPy, CuPy, JAX, and **typetracer** (shape-only arrays with possibly-unknown lengths, used by dask-awkward to compute without data). Code in `contents/` must go through the nplike API, not call NumPy directly.
 - `_kernels.py` + `awkward_cpp._kernel_signatures` — how layouts invoke compiled kernels via ctypes-style signatures, per backend.
-- `_connect/` — integrations: numba, jax, pyarrow (Arrow/Parquet), numexpr, RDataFrame, cling/cppyy, cuda.
+- `_connect/` — integrations: numba, jax, pyarrow (Arrow/Parquet), numexpr, RDataFrame, cling/cppjit, cuda.
 - `behaviors/` — built-in behaviors (e.g. strings as character lists) layered on the `ak.behavior` registry, which maps record names/parameters to Python mixin classes.
 - `_broadcasting.py`, `_slicing.py`, `_reducers.py` — the core algorithms behind ufuncs, `__getitem__`, and reductions.
 

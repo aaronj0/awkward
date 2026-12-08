@@ -162,8 +162,8 @@ subtrees:
                   - entries:
                       - file: user-guide/how-to-use-header-only-layoutbuilder
                         title: "Building Awkward Arrays in C++ with LayoutBuilder"
-                      - file: user-guide/how-to-use-in-cpp-cppyy
-                        title: "JIT compiling operations with C++ in cppyy"
+                      - file: user-guide/how-to-use-in-cpp-cppjit
+                        title: "JIT compiling operations with C++ in cppjit"
 
               - file: user-guide/how-to-specialize
                 title: "Special topics"
